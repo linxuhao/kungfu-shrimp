@@ -113,9 +113,139 @@ body {
 /* wuxia-pck-segments-v1 */
 (function () {
   "use strict";
-  var WUXIA_PCK_MANIFEST = {"pck":{"bytes":112522980,"name":"index.pck","sha256":"f3d4ade2327b0fc47e37d6bb6dda2c75762bdd4355ac531333ace28d81bd43da"},"segments":[{"bytes":94371840,"name":"index.pck.f3d4ade2327b0fc4.00","sha256":"7818705de5ebbd7379126b0af1f6e3254de522de16ed80212d234bb9d72b8d25"},{"bytes":18151140,"name":"index.pck.f3d4ade2327b0fc4.01","sha256":"8c756b46c910443831e99ed2981a360d4c4f7c959ab3a38bd32075441aded56a"}]};
+  var WUXIA_PCK_MANIFEST = {"pck":{"bytes":125327760,"name":"index.pck","sha256":"def5ea156090bcbfe1d422585b3faffdbb01249f6b220e9cac0e645e6291b14f"},"segments":[{"bytes":94371840,"name":"index.pck.def5ea156090bcbf.00","sha256":"69b1faf98103a8bfca8194d2f32867ba9a057ebf3ec54db835759e3439a51d11"},{"bytes":30955920,"name":"index.pck.def5ea156090bcbf.01","sha256":"3d5937f41d8953d18d471fb21d55ff7ef790b03b415fd37c534c91ae2ac2f7b5"}]};
   var nativeFetch = window.fetch;
   var baseURL = new URL(WUXIA_PCK_MANIFEST.pck.name, document.baseURI).href;
+  // The exported Godot loader wraps a response body in a second ReadableStream
+  // whose start() does not forward read errors.  A stream error alone would
+  // leave its arrayBuffer() pending forever, so the pending pck failure is
+  // also raced into arrayBuffer() below: a late verification error rejects the
+  // loader's read just like an early fetch rejection.
+  var nativeArrayBuffer = window.Response && window.Response.prototype &&
+    window.Response.prototype.arrayBuffer;
+  var pendingLoadFailure = null;
+  if (nativeArrayBuffer) {
+    window.Response.prototype.arrayBuffer = function () {
+      var base = nativeArrayBuffer.call(this);
+      var failure = pendingLoadFailure;
+      if (!failure) {
+        return base;
+      }
+      return Promise.race([base, failure.promise]);
+    };
+  }
+
+  var SHA256_K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1,
+    0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+    0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786,
+    0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147,
+    0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+    0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
+    0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a,
+    0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+    0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+
+  function createSha256() {
+    var h = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372,
+      0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+    var W = new Uint32Array(64);
+    var buffer = new Uint8Array(64);
+    var bufferLen = 0;
+    var bytes = 0;
+    function rotr(value, bits) {
+      return (value >>> bits) | (value << (32 - bits));
+    }
+    function processBlock(view, offset) {
+      var i;
+      for (i = 0; i < 16; i++) {
+        W[i] = ((view[offset + i * 4] << 24) |
+                (view[offset + i * 4 + 1] << 16) |
+                (view[offset + i * 4 + 2] << 8) |
+                view[offset + i * 4 + 3]) >>> 0;
+      }
+      for (i = 16; i < 64; i++) {
+        var s0 = rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+        var s1 = rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+        W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+      }
+      var a = h[0], b = h[1], c = h[2], d = h[3];
+      var e = h[4], f = h[5], g = h[6], hh = h[7];
+      for (i = 0; i < 64; i++) {
+        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var temp1 = (hh + S1 + ch + SHA256_K[i] + W[i]) >>> 0;
+        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var temp2 = (S0 + maj) >>> 0;
+        hh = g; g = f; f = e; e = (d + temp1) >>> 0;
+        d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      }
+      h[0] = (h[0] + a) >>> 0;
+      h[1] = (h[1] + b) >>> 0;
+      h[2] = (h[2] + c) >>> 0;
+      h[3] = (h[3] + d) >>> 0;
+      h[4] = (h[4] + e) >>> 0;
+      h[5] = (h[5] + f) >>> 0;
+      h[6] = (h[6] + g) >>> 0;
+      h[7] = (h[7] + hh) >>> 0;
+    }
+    function update(chunk) {
+      var view = chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk);
+      bytes += view.length;
+      var offset = 0;
+      if (bufferLen > 0 && view.length > 0) {
+        var take = Math.min(64 - bufferLen, view.length);
+        buffer.set(view.subarray(0, take), bufferLen);
+        bufferLen += take;
+        offset += take;
+        if (bufferLen === 64) {
+          processBlock(buffer, 0);
+          bufferLen = 0;
+        }
+      }
+      while (view.length - offset >= 64) {
+        processBlock(view, offset);
+        offset += 64;
+      }
+      if (offset < view.length) {
+        buffer.set(view.subarray(offset), 0);
+        bufferLen = view.length - offset;
+      }
+    }
+    function hex() {
+      var finalBlock = new Uint8Array(128);
+      finalBlock.set(buffer.subarray(0, bufferLen), 0);
+      finalBlock[bufferLen] = 0x80;
+      var totalLen = bufferLen < 56 ? 64 : 128;
+      var high = Math.floor(bytes / 0x20000000);
+      var low = (bytes % 0x20000000) * 8;
+      finalBlock[totalLen - 8] = (high >>> 24) & 0xff;
+      finalBlock[totalLen - 7] = (high >>> 16) & 0xff;
+      finalBlock[totalLen - 6] = (high >>> 8) & 0xff;
+      finalBlock[totalLen - 5] = high & 0xff;
+      finalBlock[totalLen - 4] = (low >>> 24) & 0xff;
+      finalBlock[totalLen - 3] = (low >>> 16) & 0xff;
+      finalBlock[totalLen - 2] = (low >>> 8) & 0xff;
+      finalBlock[totalLen - 1] = low & 0xff;
+      processBlock(finalBlock, 0);
+      if (totalLen === 128) processBlock(finalBlock, 64);
+      var out = "";
+      for (var i = 0; i < 8; i++) {
+        out += h[i].toString(16).padStart(8, "0");
+      }
+      return out;
+    }
+    return { update: update, hex: hex };
+  }
+
+  function failure(detail) {
+    return new Error("Failed loading file 'index.pck': " + detail);
+  }
+
   window.fetch = function (input, init) {
     var raw = typeof input === "string" ? input :
       (input && typeof input.url === "string" ? input.url : String(input));
@@ -129,81 +259,141 @@ body {
     if (requested.origin !== expected.origin || requested.pathname !== expected.pathname) {
       return nativeFetch.apply(this, arguments);
     }
-    return (async function () {
-      var pck = WUXIA_PCK_MANIFEST.pck;
-      if (!globalThis.crypto || !globalThis.crypto.subtle) {
-        throw new Error("Failed loading file 'index.pck': crypto.subtle unavailable");
+    var pck = WUXIA_PCK_MANIFEST.pck;
+    var segments = WUXIA_PCK_MANIFEST.segments;
+    var rejectLoad;
+    var loadFailure = {
+      promise: new Promise(function (resolve, reject) { rejectLoad = reject; }),
+      reject: function (error) { rejectLoad(error); }
+    };
+    loadFailure.promise.catch(function () {});
+    pendingLoadFailure = loadFailure;
+    var segmentIndex = 0;
+    var reader = null;
+    var active = null;
+    var activeBytes = 0;
+    var activeHash = null;
+    var totalBytes = 0;
+    var fullHash = createSha256();
+    var finished = false;
+
+    async function openSegment() {
+      active = segments[segmentIndex];
+      var segmentURL = new URL(active.name, document.baseURI).href;
+      var response;
+      try {
+        response = await nativeFetch.call(window, segmentURL);
+      } catch (error) {
+        throw failure("segment " + active.name + " could not be fetched: " + error);
       }
-      var all = new Uint8Array(pck.bytes);
-      var total = 0;
-      for (var i = 0; i < WUXIA_PCK_MANIFEST.segments.length; i++) {
-        var segment = WUXIA_PCK_MANIFEST.segments[i];
-        var segmentURL = new URL(segment.name, document.baseURI).href;
-        var response;
-        try {
-          response = await nativeFetch.call(window, segmentURL);
-        } catch (error) {
-          throw new Error("Failed loading file 'index.pck': segment " +
-                          segment.name + " could not be fetched: " + error);
-        }
-        if (!response.ok) {
-          throw new Error("Failed loading file 'index.pck': segment " +
-                          segment.name + " returned HTTP " + response.status);
-        }
-        var buffer = await response.arrayBuffer();
-        if (buffer.byteLength !== segment.bytes) {
-          throw new Error("Failed loading file 'index.pck': segment " +
-                          segment.name + " is " + buffer.byteLength +
-                          " bytes, expected " + segment.bytes);
-        }
-        var digestBuffer = await globalThis.crypto.subtle.digest("SHA-256", buffer);
-        var digestHex = Array.from(new Uint8Array(digestBuffer))
-          .map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
-        if (digestHex !== segment.sha256) {
-          throw new Error("Failed loading file 'index.pck': segment " +
-                          segment.name + " sha256 mismatch");
-        }
-        if (total + buffer.byteLength > pck.bytes) {
-          throw new Error("Failed loading file 'index.pck': segments exceed " +
-                          pck.bytes + " bytes");
-        }
-        all.set(new Uint8Array(buffer), total);
-        total += buffer.byteLength;
+      if (!response.ok) {
+        throw failure("segment " + active.name + " returned HTTP " + response.status);
       }
-      if (total !== pck.bytes) {
-        throw new Error("Failed loading file 'index.pck': assembled " + total +
-                        " bytes, expected " + pck.bytes);
+      if (!response.body || typeof response.body.getReader !== "function") {
+        throw failure("segment " + active.name + " has no readable body");
       }
-      var fullDigest = await globalThis.crypto.subtle.digest("SHA-256", all);
-      var fullHex = Array.from(new Uint8Array(fullDigest))
-        .map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
-      if (fullHex !== pck.sha256) {
-        throw new Error("Failed loading file 'index.pck': assembled sha256 mismatch");
-      }
-      var offset = 0;
-      var CHUNK_BYTES = 1024 * 1024;
-      var body = new ReadableStream({
-        pull: function (controller) {
-          if (offset >= all.byteLength) {
+      reader = response.body.getReader();
+      activeBytes = 0;
+      activeHash = createSha256();
+    }
+
+    async function pump(controller) {
+      while (!finished) {
+        if (reader === null) {
+          if (segmentIndex >= segments.length) {
+            if (totalBytes !== pck.bytes) {
+              throw failure("assembled " + totalBytes + " bytes, expected " + pck.bytes);
+            }
+            if (fullHash.hex() !== pck.sha256) {
+              throw failure("assembled sha256 mismatch");
+            }
+            if (pendingLoadFailure === loadFailure) {
+              pendingLoadFailure = null;
+            }
+            finished = true;
             controller.close();
             return;
           }
-          var end = Math.min(offset + CHUNK_BYTES, all.byteLength);
-          controller.enqueue(all.slice(offset, end));
-          offset = end;
+          await openSegment();
+          continue;
         }
-      });
-      return new Response(body, {
-        status: 200,
-        headers: {"Content-Type": "application/octet-stream"}
-      });
-    })();
+        var result;
+        try {
+          result = await reader.read();
+        } catch (error) {
+          throw failure("segment " + active.name + " read failed: " + error);
+        }
+        if (result.done) {
+          if (activeBytes !== active.bytes) {
+            throw failure("segment " + active.name + " is " + activeBytes +
+                          " bytes, expected " + active.bytes);
+          }
+          if (activeHash.hex() !== active.sha256) {
+            throw failure("segment " + active.name + " sha256 mismatch");
+          }
+          reader = null;
+          active = null;
+          segmentIndex += 1;
+          continue;
+        }
+        var chunk = result.value;
+        if (!chunk || chunk.length === 0) {
+          continue;
+        }
+        if (activeBytes + chunk.length > active.bytes) {
+          throw failure("segment " + active.name + " exceeds " +
+                        active.bytes + " bytes");
+        }
+        if (totalBytes + chunk.length > pck.bytes) {
+          throw failure("segments exceed " + pck.bytes + " bytes");
+        }
+        activeBytes += chunk.length;
+        totalBytes += chunk.length;
+        activeHash.update(chunk);
+        fullHash.update(chunk);
+        controller.enqueue(chunk);
+        return;
+      }
+    }
+
+    var body = new ReadableStream({
+      pull: function (controller) {
+        return pump(controller).catch(function (error) {
+          if (reader) {
+            try { reader.cancel(error); } catch (ignored) {}
+            reader = null;
+          }
+          finished = true;
+          if (pendingLoadFailure === loadFailure) {
+            pendingLoadFailure = null;
+          }
+          var wrapped = error && typeof error.message === "string" &&
+              error.message.indexOf("Failed loading file 'index.pck':") === 0
+            ? error : failure(String(error && error.message || error));
+          loadFailure.reject(wrapped);
+          controller.error(wrapped);
+        });
+      },
+      cancel: function (reason) {
+        finished = true;
+        if (pendingLoadFailure === loadFailure) {
+          pendingLoadFailure = null;
+        }
+        if (reader) {
+          try { reader.cancel(reason); } catch (ignored) {}
+          reader = null;
+        }
+      }
+    });
+    return Promise.resolve(new Response(body, {
+      status: 200,
+      headers: {"Content-Type": "application/octet-stream"}
+    }));
   };
 })();
-</script>
-<script src="index.js"></script>
+</script><script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":112522980,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":125327760,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
