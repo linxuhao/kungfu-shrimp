@@ -6,19 +6,37 @@
     "index.apple-touch-icon.png": "01d4f63e525941e06ce74f5187dad030d20a8d52a07ce365ae4e94af97a3b1f5",
     "index.audio.position.worklet.js": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8",
     "index.audio.worklet.js": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
-    "index.html": "0e722f98966e8b2a373dd82b8200cc4bc7fc2d4576f61d4e0ce8b07726237633",
+    "index.html": "7069376fc864d89172ff295a74efb9abb1fa2305b59a2f28971f3b96709748b4",
     "index.icon.png": "ad3c35ad0facf487c618204bd98db543034fc95224eadc7f08c7a9ff38d5b3b5",
     "index.js": "33c94cb3175f3333b82e2a3be5e8e86f77986f0aa2042b1631f6367a4e5bb6ba",
-    "index.pck": "ee4d1d9dc2e60f1291c0395a5d65b419b36a034367f0ce604bc9fed79030bb49",
+    "index.pck.f3d4ade2327b0fc4.00": "7818705de5ebbd7379126b0af1f6e3254de522de16ed80212d234bb9d72b8d25",
+    "index.pck.f3d4ade2327b0fc4.01": "8c756b46c910443831e99ed2981a360d4c4f7c959ab3a38bd32075441aded56a",
     "index.png": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",
     "index.wasm": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0"
   },
-  "reports": {
-    "browser": "f0da57125ef09be99aeaccfe580d0bc6e144f2a03d5380d6e9895c8d1cf3efc5",
-    "package": "0b2953d84fcb08a26df88430c0ac0993c1f12f0b094134381ae2e873179f68ad"
+  "pck": {
+    "bytes": 112522980,
+    "name": "index.pck",
+    "sha256": "f3d4ade2327b0fc47e37d6bb6dda2c75762bdd4355ac531333ace28d81bd43da"
   },
-  "schema": 1,
-  "source_commit": "9ed16f04c1fb6c38294056ed7455c8a8b6246bdf",
-  "source_digest": "2ea77636bdeaeb9b650e9010fb914c41b6ca92a7227fda913c31b21414fc7189",
+  "reports": {
+    "browser": "421d818818894fa82b852d4561be67888fcf44ccb1cf943b30efbc4f3b4d7aad",
+    "package": "aa8d37c7952af0db617bcf830933c6eb1f801de629d8d90efe43494b89de3568"
+  },
+  "schema": 2,
+  "segments": [
+    {
+      "bytes": 94371840,
+      "name": "index.pck.f3d4ade2327b0fc4.00",
+      "sha256": "7818705de5ebbd7379126b0af1f6e3254de522de16ed80212d234bb9d72b8d25"
+    },
+    {
+      "bytes": 18151140,
+      "name": "index.pck.f3d4ade2327b0fc4.01",
+      "sha256": "8c756b46c910443831e99ed2981a360d4c4f7c959ab3a38bd32075441aded56a"
+    }
+  ],
+  "source_commit": "65673d40481e1e900657f968f86dc91a519ab2b5",
+  "source_digest": "2e80aa600d3721ba3b4e9a2185b53aa87da75051a2a0634a6605c9261f5a9187",
   "web_template_sha256": "d3ee2f08cef0cf3cf6678a6355a92a8db48ccdd35cbd2e8bfd5f0e8a0b4032a0"
 }
