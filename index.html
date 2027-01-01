@@ -92,7 +92,7 @@ body {
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
-
+<script>(()=>{const P=window.WebGL2RenderingContext&&WebGL2RenderingContext.prototype;if(!P)return;const ask=P.getParameter;P.getParameter=function(e){return e===0xC11&&!this.isContextLost()?this.isEnabled(e):ask.call(this,e)}})()</script>
 	</head>
 	<body>
 		<canvas id="canvas">
@@ -113,7 +113,7 @@ body {
 /* wuxia-pck-segments-v1 */
 (function () {
   "use strict";
-  var WUXIA_PCK_MANIFEST = {"pck":{"bytes":152817064,"name":"index.pck","sha256":"335a4cfbf4cad67c300c4c3036800d9c46f67a1a38dcb5e3a397b8f467d4eec2"},"segments":[{"bytes":94371840,"name":"index.pck.335a4cfbf4cad67c.00","sha256":"4d5b6226accbd31c8f7fe59585352428c40e53b61087044ffaa836e336e1e91f"},{"bytes":58445224,"name":"index.pck.335a4cfbf4cad67c.01","sha256":"a1f4e2a4557f36475e3aed7e313c179079ee34ada2617df9f5a95e60d0b7c3ba"}]};
+  var WUXIA_PCK_MANIFEST = {"pck":{"bytes":152821928,"name":"index.pck","sha256":"a43a2f73d30986760ba1c31280cd93047e374512ba12e0d2697a1bae2cf0e9c2"},"segments":[{"bytes":94371840,"name":"index.pck.a43a2f73d3098676.00","sha256":"1be940972883549af0ab873a113ac2a3d2ac22d5c36eb9d1c592ea0c789d7847"},{"bytes":58450088,"name":"index.pck.a43a2f73d3098676.01","sha256":"8cdd84fa6b0ebb0bf90173875329ba90568062e5fbfba8b0270b756e28006eb3"}]};
   var nativeFetch = window.fetch;
   var baseURL = new URL(WUXIA_PCK_MANIFEST.pck.name, document.baseURI).href;
   // The exported Godot loader wraps a response body in a second ReadableStream
@@ -393,7 +393,7 @@ body {
 })();
 </script><script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":152817064,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":152821928,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
